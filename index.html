@@ -79,6 +79,12 @@ function render() {
     a.append(el("h2", s.name));
     a.append(el("p", [s.country, s.degree_level].filter(Boolean).join(" · ")));
     if (s.description) a.append(el("p", s.description));
+    for (const [label, value] of [["Cakupan dana", s.funding_coverage], ["Syarat", s.requirements]]) {
+      if (!value) continue;
+      const p = el("p");
+      p.append(el("strong", label + ": "), value);
+      a.append(p);
+    }
     if (st === "upcoming" && s.opening_date)
       a.append(el("p", "Perkiraan dibuka: " + fmt(s.opening_date)));
     a.append(el("p", !s.deadline ? "Tenggat: cek situs resmi"
