@@ -18,6 +18,7 @@ article h2{margin:8px 0 4px;font-size:1.1rem}article p{margin:4px 0}
 .badge.closed{background:#fee2e2;color:#991b1b}.badge.open{background:#dcfce7;color:#166534}
 .badge.upcoming{background:#dbeafe;color:#1e40af}.badge.unknown{background:#e2e8f0;color:#334155}
 .badges{display:flex;gap:6px;flex-wrap:wrap}
+.why{background:#f1f5f9;border-radius:10px;padding:10px;margin:8px 0;font-size:.9rem}
 a{color:#1d4ed8;font-weight:600}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
@@ -25,9 +26,11 @@ footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 <body>
 <header><h1>ScholarMatch AI</h1><p>Temukan beasiswa yang cocok untukmu</p></header>
 <main>
+<h2>Cocokkan Beasiswa</h2>
+<p>Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.</p>
 <input id="q" type="search" placeholder="Cari nama beasiswa...">
-<select id="country"><option value="">Semua negara</option></select>
-<select id="level"><option value="">Semua jenjang</option></select>
+<select id="country"><option value="">Negara tujuan: semua</option></select>
+<select id="level"><option value="">Jenjang yang dituju: semua</option></select>
 <p id="info">Memuat data...</p>
 <div id="list"></div>
 </main>
@@ -80,6 +83,18 @@ function render() {
       a.append(el("p", "Perkiraan dibuka: " + fmt(s.opening_date)));
     a.append(el("p", !s.deadline ? "Tenggat: cek situs resmi"
       : (st === "closed" ? "Ditutup sejak: " : "Tenggat: ") + fmt(s.deadline)));
+    if (c || l) {
+      const why = el("div", "", "why");
+      why.append(el("strong", "Kenapa muncul:"));
+      if (l) why.append(el("p", "✅ Tersedia untuk jenjang " + l));
+      if (c) why.append(el("p", "✅ Negara tujuan " + c));
+      why.append(el("p", {open: "✅ Pendaftaran sedang dibuka",
+        upcoming: "🕒 Belum dibuka, masih sempat bersiap",
+        unknown: "❓ Jadwal belum diketahui",
+        closed: "❌ Periode ini sudah ditutup, pantau periode berikutnya"}[st]));
+      why.append(el("p", "⚠️ Perlu kamu cek sendiri: usia, nilai, kewarganegaraan, dan bahasa."));
+      a.append(why);
+    }
     if (/^https?:\/\//i.test(s.official_url || "")) {
       const link = el("a", "Buka situs resmi →");
       link.href = s.official_url; link.target = "_blank"; link.rel = "noopener";
