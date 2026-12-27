@@ -20,6 +20,8 @@ article h2{margin:8px 0 4px;font-size:1.1rem}article p{margin:4px 0}
 .badges{display:flex;gap:6px;flex-wrap:wrap}
 .why{background:#f1f5f9;border-radius:10px;padding:10px;margin:8px 0;font-size:.9rem}
 a{color:#1d4ed8;font-weight:600}
+.save{display:block;width:100%;font-size:1rem;padding:10px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
+.save.on{background:#fef3c7;border-color:#f59e0b}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
 </head>
@@ -31,6 +33,8 @@ footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 <input id="q" type="search" placeholder="Cari nama beasiswa...">
 <select id="country"><option value="">Negara tujuan: semua</option></select>
 <select id="level"><option value="">Jenjang yang dituju: semua</option></select>
+<button id="only" class="save" type="button"></button>
+<p id="note">Simpanan hanya ada di HP ini, tanpa akun.</p>
 <p id="info">Memuat data...</p>
 <div id="list"></div>
 </main>
@@ -39,7 +43,23 @@ footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
 const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
 const $ = id => document.getElementById(id);
-let data = [];
+let data = [], onlySaved = false;
+const KEY_SAVE = "scholarmatch_simpan";
+let saved = new Set();
+try {
+  const stored = JSON.parse(localStorage.getItem(KEY_SAVE));
+  if (Array.isArray(stored)) saved = new Set(stored);
+} catch (e) {}
+
+function toggle(id) {
+  if (!saved.delete(id)) saved.add(id);
+  try {
+    localStorage.setItem(KEY_SAVE, JSON.stringify([...saved]));
+  } catch (e) {
+    $("note").textContent = "Browser ini tidak bisa menyimpan. Simpanan hilang saat halaman ditutup.";
+  }
+  render();
+}
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -66,9 +86,11 @@ function render() {
   const c = $("country").value, l = $("level").value;
   const rows = data.filter(s =>
     s.name.toLowerCase().includes(q) &&
-    (!c || s.country === c) && (!l || levels(s).includes(l)))
+    (!onlySaved || saved.has(s.id)) && (!c || s.country === c) && (!l || levels(s).includes(l)))
     .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)]);
   $("info").textContent = rows.length + " beasiswa ditemukan";
+  const count = data.filter(s => saved.has(s.id)).length;
+  $("only").textContent = onlySaved ? "← Tampilkan semua beasiswa" : "⭐ Lihat simpanan (" + count + ")";
   $("list").replaceChildren(...rows.map(s => {
     const a = el("article");
     const st = statusOf(s), badges = el("div", "", "badges");
@@ -106,6 +128,11 @@ function render() {
       link.href = s.official_url; link.target = "_blank"; link.rel = "noopener";
       a.append(link);
     }
+    const on = saved.has(s.id);
+    const b = el("button", on ? "⭐ Tersimpan (ketuk untuk hapus)" : "☆ Simpan", on ? "save on" : "save");
+    b.type = "button";
+    b.addEventListener("click", () => toggle(s.id));
+    a.append(b);
     return a;
   }));
 }
@@ -120,6 +147,7 @@ fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey:
   .then(rows => {
     data = rows; fill("country", data.map(s => s.country)); fill("level", data.flatMap(levels)); render();
     ["q", "country", "level"].forEach(id => $(id).addEventListener("input", render));
+    $("only").addEventListener("click", () => { onlySaved = !onlySaved; render(); });
   })
   .catch(e => $("info").textContent = "Gagal memuat data (" + e.message + "). Coba muat ulang.");
 </script>
