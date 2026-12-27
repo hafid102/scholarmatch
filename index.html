@@ -15,6 +15,9 @@ article{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px
 article h2{margin:8px 0 4px;font-size:1.1rem}article p{margin:4px 0}
 .badge{font-size:.75rem;padding:3px 8px;border-radius:99px;background:#fef3c7;color:#92400e}
 .badge.ok{background:#dcfce7;color:#166534}
+.badge.closed{background:#fee2e2;color:#991b1b}.badge.open{background:#dcfce7;color:#166534}
+.badge.upcoming{background:#dbeafe;color:#1e40af}.badge.unknown{background:#e2e8f0;color:#334155}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
 a{color:#1d4ed8;font-weight:600}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
@@ -42,23 +45,41 @@ function el(tag, text, cls) {
   return e;
 }
 
+const levels = s => (s.degree_level || "").split(/[,\/]/).map(x => x.trim()).filter(Boolean);
+const fmt = d => new Date(d + "T00:00:00").toLocaleDateString("id-ID", {dateStyle: "long"});
+const LABEL = {open: "Dibuka", upcoming: "Akan dibuka", unknown: "Jadwal belum diketahui", closed: "Ditutup"};
+const ORDER = {open: 0, upcoming: 1, unknown: 2, closed: 3};
+
+// Status dihitung ulang dari tanggal (waktu HP pengunjung) supaya tidak basi
+function statusOf(s) {
+  const today = new Date().toLocaleDateString("en-CA");
+  if (s.deadline && s.deadline < today) return "closed";
+  if (s.status === "upcoming" && s.opening_date && s.opening_date <= today) return "open";
+  return LABEL[s.status] ? s.status : "unknown";
+}
+
 function render() {
   const q = $("q").value.trim().toLowerCase();
   const c = $("country").value, l = $("level").value;
   const rows = data.filter(s =>
     s.name.toLowerCase().includes(q) &&
-    (!c || s.country === c) && (!l || s.degree_level === l));
+    (!c || s.country === c) && (!l || levels(s).includes(l)))
+    .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)]);
   $("info").textContent = rows.length + " beasiswa ditemukan";
   $("list").replaceChildren(...rows.map(s => {
     const a = el("article");
-    a.append(el("span", s.is_verified ? "Terverifikasi" : "Belum diverifikasi",
-      s.is_verified ? "badge ok" : "badge"));
+    const st = statusOf(s), badges = el("div", "", "badges");
+    badges.append(el("span", LABEL[st], "badge " + st),
+      el("span", s.is_verified ? "Terverifikasi" : "Belum diverifikasi",
+        s.is_verified ? "badge ok" : "badge"));
+    a.append(badges);
     a.append(el("h2", s.name));
     a.append(el("p", [s.country, s.degree_level].filter(Boolean).join(" · ")));
     if (s.description) a.append(el("p", s.description));
-    a.append(el("p", "Tenggat: " + (s.deadline
-      ? new Date(s.deadline + "T00:00:00").toLocaleDateString("id-ID", {dateStyle: "long"})
-      : "cek situs resmi")));
+    if (st === "upcoming" && s.opening_date)
+      a.append(el("p", "Perkiraan dibuka: " + fmt(s.opening_date)));
+    a.append(el("p", !s.deadline ? "Tenggat: cek situs resmi"
+      : (st === "closed" ? "Ditutup sejak: " : "Tenggat: ") + fmt(s.deadline)));
     if (/^https?:\/\//i.test(s.official_url || "")) {
       const link = el("a", "Buka situs resmi →");
       link.href = s.official_url; link.target = "_blank"; link.rel = "noopener";
@@ -68,15 +89,15 @@ function render() {
   }));
 }
 
-function fill(id, key) {
-  [...new Set(data.map(s => s[key]).filter(Boolean))].sort()
+function fill(id, values) {
+  [...new Set(values.filter(Boolean))].sort()
     .forEach(v => $(id).append(new Option(v, v)));
 }
 
 fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey: KEY } })
   .then(r => { if (!r.ok) throw new Error("kode " + r.status); return r.json(); })
   .then(rows => {
-    data = rows; fill("country", "country"); fill("level", "degree_level"); render();
+    data = rows; fill("country", data.map(s => s.country)); fill("level", data.flatMap(levels)); render();
     ["q", "country", "level"].forEach(id => $(id).addEventListener("input", render));
   })
   .catch(e => $("info").textContent = "Gagal memuat data (" + e.message + "). Coba muat ulang.");
