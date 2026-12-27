@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScholarMatch AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f6fb;color:#172033;line-height:1.5}
+header{background:#1e3a8a;color:#fff;padding:24px 16px}
+header h1{margin:0;font-size:1.5rem}header p{margin:4px 0 0;opacity:.85}
+main{max-width:720px;margin:auto;padding:16px}
+input,select{width:100%;font-size:1rem;padding:12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
+article{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-top:12px}
+article h2{margin:8px 0 4px;font-size:1.1rem}article p{margin:4px 0}
+.badge{font-size:.75rem;padding:3px 8px;border-radius:99px;background:#fef3c7;color:#92400e}
+.badge.ok{background:#dcfce7;color:#166534}
+a{color:#1d4ed8;font-weight:600}
+footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
+</style>
+</head>
+<body>
+<header><h1>ScholarMatch AI</h1><p>Temukan beasiswa yang cocok untukmu</p></header>
+<main>
+<input id="q" type="search" placeholder="Cari nama beasiswa...">
+<select id="country"><option value="">Semua negara</option></select>
+<select id="level"><option value="">Semua jenjang</option></select>
+<p id="info">Memuat data...</p>
+<div id="list"></div>
+</main>
+<footer>Selalu cek syarat dan tenggat di situs resmi penyedia beasiswa.</footer>
+<script>
+const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
+const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
+const $ = id => document.getElementById(id);
+let data = [];
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  const c = $("country").value, l = $("level").value;
+  const rows = data.filter(s =>
+    s.name.toLowerCase().includes(q) &&
+    (!c || s.country === c) && (!l || s.degree_level === l));
+  $("info").textContent = rows.length + " beasiswa ditemukan";
+  $("list").replaceChildren(...rows.map(s => {
+    const a = el("article");
+    a.append(el("span", s.is_verified ? "Terverifikasi" : "Belum diverifikasi",
+      s.is_verified ? "badge ok" : "badge"));
+    a.append(el("h2", s.name));
+    a.append(el("p", [s.country, s.degree_level].filter(Boolean).join(" · ")));
+    if (s.description) a.append(el("p", s.description));
+    a.append(el("p", "Tenggat: " + (s.deadline
+      ? new Date(s.deadline + "T00:00:00").toLocaleDateString("id-ID", {dateStyle: "long"})
+      : "cek situs resmi")));
+    if (/^https?:\/\//i.test(s.official_url || "")) {
+      const link = el("a", "Buka situs resmi →");
+      link.href = s.official_url; link.target = "_blank"; link.rel = "noopener";
+      a.append(link);
+    }
+    return a;
+  }));
+}
+
+function fill(id, key) {
+  [...new Set(data.map(s => s[key]).filter(Boolean))].sort()
+    .forEach(v => $(id).append(new Option(v, v)));
+}
+
+fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey: KEY } })
+  .then(r => { if (!r.ok) throw new Error("kode " + r.status); return r.json(); })
+  .then(rows => {
+    data = rows; fill("country", "country"); fill("level", "degree_level"); render();
+    ["q", "country", "level"].forEach(id => $(id).addEventListener("input", render));
+  })
+  .catch(e => $("info").textContent = "Gagal memuat data (" + e.message + "). Coba muat ulang.");
+</script>
+</body>
+</html>
