@@ -22,23 +22,24 @@ article h2{margin:8px 0 4px;font-size:1.1rem}article p{margin:4px 0}
 a{color:#1d4ed8;font-weight:600}
 .save{display:block;width:100%;font-size:1rem;padding:10px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
 .save.on{background:#fef3c7;border-color:#f59e0b}
+.lang{float:right;font-size:.9rem;padding:8px 12px;border:1px solid #fff;border-radius:99px;background:transparent;color:#fff}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
 </head>
 <body>
-<header><h1>ScholarMatch AI</h1><p>Temukan beasiswa yang cocok untukmu</p></header>
+<header><button id="lang" type="button" class="lang"></button><h1>ScholarMatch AI</h1><p data-t="tagline"></p></header>
 <main>
-<h2>Cocokkan Beasiswa</h2>
-<p>Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.</p>
-<input id="q" type="search" placeholder="Cari nama beasiswa...">
-<select id="country"><option value="">Negara tujuan: semua</option></select>
-<select id="level"><option value="">Jenjang yang dituju: semua</option></select>
+<h2 data-t="title"></h2>
+<p data-t="intro"></p>
+<input id="q" type="search">
+<select id="country"></select>
+<select id="level"></select>
 <button id="only" class="save" type="button"></button>
-<p id="note">Simpanan hanya ada di HP ini, tanpa akun.</p>
-<p id="info">Memuat data...</p>
+<p id="note" data-t="note"></p>
+<p id="info"></p>
 <div id="list"></div>
 </main>
-<footer>Selalu cek syarat dan tenggat di situs resmi penyedia beasiswa.</footer>
+<footer data-t="footer"></footer>
 <script>
 const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
 const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
@@ -56,9 +57,75 @@ function toggle(id) {
   try {
     localStorage.setItem(KEY_SAVE, JSON.stringify([...saved]));
   } catch (e) {
-    $("note").textContent = "Browser ini tidak bisa menyimpan. Simpanan hilang saat halaman ditutup.";
+    $("note").textContent = t().noStore;
   }
   render();
+}
+
+const TEXT = {
+  id: {tagline: "Temukan beasiswa yang cocok untukmu", title: "Cocokkan Beasiswa",
+    intro: "Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.", search: "Cari nama beasiswa...",
+    allCountry: "Negara tujuan: semua", allLevel: "Jenjang yang dituju: semua",
+    note: "Simpanan hanya ada di HP ini, tanpa akun.", noStore: "Browser ini tidak bisa menyimpan. Simpanan hilang saat halaman ditutup.",
+    footer: "Selalu cek syarat dan tenggat di situs resmi penyedia beasiswa.", loading: "Memuat data...",
+    found: n => n + " beasiswa ditemukan", showAll: "← Tampilkan semua beasiswa", showSaved: n => "⭐ Lihat simpanan (" + n + ")",
+    open: "Dibuka", upcoming: "Akan dibuka", unknown: "Jadwal belum diketahui", closed: "Ditutup",
+    verified: "Terverifikasi", unverified: "Belum diverifikasi", funding: "Cakupan dana", req: "Syarat",
+    opens: "Perkiraan dibuka: ", noDeadline: "Tenggat: cek situs resmi", closedOn: "Ditutup sejak: ", deadline: "Tenggat: ",
+    why: "Kenapa muncul:", whyLevel: "✅ Tersedia untuk jenjang ", whyCountry: "✅ Negara tujuan ",
+    whyOpen: "✅ Pendaftaran sedang dibuka", whyUpcoming: "🕒 Belum dibuka, masih sempat bersiap",
+    whyUnknown: "❓ Jadwal belum diketahui", whyClosed: "❌ Periode ini sudah ditutup, pantau periode berikutnya",
+    check: "⚠️ Perlu kamu cek sendiri: usia, nilai, kewarganegaraan, dan bahasa.",
+    official: "Buka situs resmi →", save: "☆ Simpan", savedOn: "⭐ Tersimpan (ketuk untuk hapus)",
+    fail: m => "Gagal memuat data (" + m + "). Coba muat ulang."},
+  en: {tagline: "Find scholarships that fit you", title: "Match Scholarships",
+    intro: "Choose your study level and destination. Your choices are not stored.", search: "Search scholarship name...",
+    allCountry: "Destination: all", allLevel: "Study level: all",
+    note: "Saved items stay on this device only, no account needed.", noStore: "This browser cannot save. Saved items will be lost when you close the page.",
+    footer: "Always check requirements and deadlines on the provider's official website.", loading: "Loading...",
+    found: n => n + " scholarships found", showAll: "← Show all scholarships", showSaved: n => "⭐ View saved (" + n + ")",
+    open: "Open", upcoming: "Opening soon", unknown: "Schedule unknown", closed: "Closed",
+    verified: "Verified", unverified: "Not yet verified", funding: "Funding", req: "Requirements",
+    opens: "Expected opening: ", noDeadline: "Deadline: check the official site", closedOn: "Closed since: ", deadline: "Deadline: ",
+    why: "Why it matches:", whyLevel: "✅ Available for ", whyCountry: "✅ Destination ",
+    whyOpen: "✅ Applications are open", whyUpcoming: "🕒 Not open yet, time to prepare",
+    whyUnknown: "❓ Schedule unknown", whyClosed: "❌ This round has closed, watch for the next one",
+    check: "⚠️ Check yourself: age, grades, nationality and language.",
+    official: "Visit official site →", save: "☆ Save", savedOn: "⭐ Saved (tap to remove)",
+    fail: m => "Could not load data (" + m + "). Please reload."}
+};
+const COUNTRY_ID = {"Japan": "Jepang", "South Korea": "Korea Selatan", "United Kingdom": "Inggris", "Hungary": "Hungaria", "Türkiye": "Turki"};
+const LEVEL_EN = {S1: "Bachelor's", S2: "Master's", S3: "Doctorate"};
+
+const KEY_LANG = "scholarmatch_bahasa";
+let lang = (navigator.language || "id").startsWith("id") ? "id" : "en";
+try {
+  const l = localStorage.getItem(KEY_LANG);
+  if (TEXT[l]) lang = l;
+} catch (e) {}
+
+const t = () => TEXT[lang];
+const countryName = c => lang === "id" ? COUNTRY_ID[c] || c : (c === "Luar Negeri" ? "Abroad" : c);
+const levelName = l => lang === "en" ? LEVEL_EN[l] || l : l;
+// Isi berbahasa Inggris dipakai kalau sudah ada di database, kalau belum pakai teks asli
+const field = (s, name) => (lang === "en" && s[name + "_en"]) || s[name];
+
+function options(id, allLabel, values, label) {
+  const current = $(id).value;
+  $(id).replaceChildren(new Option(allLabel, ""),
+    ...[...new Set(values.filter(Boolean))].sort((a, b) => label(a).localeCompare(label(b)))
+      .map(v => new Option(label(v), v)));
+  $(id).value = current;
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t()[e.dataset.t]);
+  $("q").placeholder = t().search;
+  $("lang").textContent = lang === "id" ? "🇬🇧 English" : "🇮🇩 Indonesia";
+  options("country", t().allCountry, data.map(s => s.country), countryName);
+  options("level", t().allLevel, data.flatMap(levels), levelName);
+  if (data.length) render(); else $("info").textContent = t().loading;
 }
 
 function el(tag, text, cls) {
@@ -69,8 +136,7 @@ function el(tag, text, cls) {
 }
 
 const levels = s => (s.degree_level || "").split(/[,\/]/).map(x => x.trim()).filter(Boolean);
-const fmt = d => new Date(d + "T00:00:00").toLocaleDateString("id-ID", {dateStyle: "long"});
-const LABEL = {open: "Dibuka", upcoming: "Akan dibuka", unknown: "Jadwal belum diketahui", closed: "Ditutup"};
+const fmt = d => new Date(d + "T00:00:00").toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", {dateStyle: "long"});
 const ORDER = {open: 0, upcoming: 1, unknown: 2, closed: 3};
 
 // Status dihitung ulang dari tanggal (waktu HP pengunjung) supaya tidak basi
@@ -78,7 +144,7 @@ function statusOf(s) {
   const today = new Date().toLocaleDateString("en-CA");
   if (s.deadline && s.deadline < today) return "closed";
   if (s.status === "upcoming" && s.opening_date && s.opening_date <= today) return "open";
-  return LABEL[s.status] ? s.status : "unknown";
+  return ORDER[s.status] !== undefined ? s.status : "unknown";
 }
 
 function render() {
@@ -88,48 +154,45 @@ function render() {
     s.name.toLowerCase().includes(q) &&
     (!onlySaved || saved.has(s.id)) && (!c || s.country === c) && (!l || levels(s).includes(l)))
     .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)]);
-  $("info").textContent = rows.length + " beasiswa ditemukan";
+  $("info").textContent = t().found(rows.length);
   const count = data.filter(s => saved.has(s.id)).length;
-  $("only").textContent = onlySaved ? "← Tampilkan semua beasiswa" : "⭐ Lihat simpanan (" + count + ")";
+  $("only").textContent = onlySaved ? t().showAll : t().showSaved(count);
   $("list").replaceChildren(...rows.map(s => {
     const a = el("article");
     const st = statusOf(s), badges = el("div", "", "badges");
-    badges.append(el("span", LABEL[st], "badge " + st),
-      el("span", s.is_verified ? "Terverifikasi" : "Belum diverifikasi",
+    badges.append(el("span", t()[st], "badge " + st),
+      el("span", s.is_verified ? t().verified : t().unverified,
         s.is_verified ? "badge ok" : "badge"));
     a.append(badges);
     a.append(el("h2", s.name));
-    a.append(el("p", [s.country, s.degree_level].filter(Boolean).join(" · ")));
-    if (s.description) a.append(el("p", s.description));
-    for (const [label, value] of [["Cakupan dana", s.funding_coverage], ["Syarat", s.requirements]]) {
+    a.append(el("p", [countryName(s.country), levels(s).map(levelName).join(", ")].filter(Boolean).join(" · ")));
+    if (s.description) a.append(el("p", field(s, "description")));
+    for (const [label, value] of [[t().funding, field(s, "funding_coverage")], [t().req, field(s, "requirements")]]) {
       if (!value) continue;
       const p = el("p");
       p.append(el("strong", label + ": "), value);
       a.append(p);
     }
     if (st === "upcoming" && s.opening_date)
-      a.append(el("p", "Perkiraan dibuka: " + fmt(s.opening_date)));
-    a.append(el("p", !s.deadline ? "Tenggat: cek situs resmi"
-      : (st === "closed" ? "Ditutup sejak: " : "Tenggat: ") + fmt(s.deadline)));
+      a.append(el("p", t().opens + fmt(s.opening_date)));
+    a.append(el("p", !s.deadline ? t().noDeadline
+      : (st === "closed" ? t().closedOn : t().deadline) + fmt(s.deadline)));
     if (c || l) {
       const why = el("div", "", "why");
-      why.append(el("strong", "Kenapa muncul:"));
-      if (l) why.append(el("p", "✅ Tersedia untuk jenjang " + l));
-      if (c) why.append(el("p", "✅ Negara tujuan " + c));
-      why.append(el("p", {open: "✅ Pendaftaran sedang dibuka",
-        upcoming: "🕒 Belum dibuka, masih sempat bersiap",
-        unknown: "❓ Jadwal belum diketahui",
-        closed: "❌ Periode ini sudah ditutup, pantau periode berikutnya"}[st]));
-      why.append(el("p", "⚠️ Perlu kamu cek sendiri: usia, nilai, kewarganegaraan, dan bahasa."));
+      why.append(el("strong", t().why));
+      if (l) why.append(el("p", t().whyLevel + levelName(l)));
+      if (c) why.append(el("p", t().whyCountry + countryName(c)));
+      why.append(el("p", t()["why" + st[0].toUpperCase() + st.slice(1)]));
+      why.append(el("p", t().check));
       a.append(why);
     }
     if (/^https?:\/\//i.test(s.official_url || "")) {
-      const link = el("a", "Buka situs resmi →");
+      const link = el("a", t().official);
       link.href = s.official_url; link.target = "_blank"; link.rel = "noopener";
       a.append(link);
     }
     const on = saved.has(s.id);
-    const b = el("button", on ? "⭐ Tersimpan (ketuk untuk hapus)" : "☆ Simpan", on ? "save on" : "save");
+    const b = el("button", on ? t().savedOn : t().save, on ? "save on" : "save");
     b.type = "button";
     b.addEventListener("click", () => toggle(s.id));
     a.append(b);
@@ -137,19 +200,21 @@ function render() {
   }));
 }
 
-function fill(id, values) {
-  [...new Set(values.filter(Boolean))].sort()
-    .forEach(v => $(id).append(new Option(v, v)));
-}
+$("lang").addEventListener("click", () => {
+  lang = lang === "id" ? "en" : "id";
+  try { localStorage.setItem(KEY_LANG, lang); } catch (e) {}
+  applyLang();
+});
+applyLang();
 
 fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey: KEY } })
   .then(r => { if (!r.ok) throw new Error("kode " + r.status); return r.json(); })
   .then(rows => {
-    data = rows; fill("country", data.map(s => s.country)); fill("level", data.flatMap(levels)); render();
+    data = rows; applyLang();
     ["q", "country", "level"].forEach(id => $(id).addEventListener("input", render));
     $("only").addEventListener("click", () => { onlySaved = !onlySaved; render(); });
   })
-  .catch(e => $("info").textContent = "Gagal memuat data (" + e.message + "). Coba muat ulang.");
+  .catch(e => $("info").textContent = t().fail(e.message));
 </script>
 </body>
 </html>
