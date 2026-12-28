@@ -38,8 +38,11 @@ button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
 <label for="opening_date">Tanggal dibuka</label><input id="opening_date" type="date">
 <label for="deadline">Tenggat</label><input id="deadline" type="date">
 <label for="description">Deskripsi</label><textarea id="description"></textarea>
+<label for="description_en">Deskripsi (Inggris)</label><textarea id="description_en"></textarea>
 <label for="requirements">Syarat</label><textarea id="requirements"></textarea>
+<label for="requirements_en">Syarat (Inggris)</label><textarea id="requirements_en"></textarea>
 <label for="funding_coverage">Cakupan dana</label><textarea id="funding_coverage"></textarea>
+<label for="funding_coverage_en">Cakupan dana (Inggris)</label><textarea id="funding_coverage_en"></textarea>
 <label for="official_url">Link situs resmi</label><input id="official_url" type="url">
 <label class="check"><input id="is_verified" type="checkbox"><span>Terverifikasi (sudah saya cek di sumber resmi)</span></label>
 <button type="submit">Simpan perubahan</button>
@@ -50,7 +53,7 @@ button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
 <script>
 const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
 const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
-const FIELDS = ["name","provider","country","degree_level","status","opening_date","deadline","description","requirements","funding_coverage","official_url"];
+const FIELDS = ["name","provider","country","degree_level","status","opening_date","deadline","description","requirements","funding_coverage","description_en","requirements_en","funding_coverage_en","official_url"];
 const $ = id => document.getElementById(id);
 let token = "", data = []; // token hanya disimpan selama halaman terbuka
 
