@@ -16,6 +16,8 @@ input,select,textarea,button{width:100%;font:inherit;padding:12px;border:1px sol
 textarea{min-height:110px}
 button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}.check input{width:24px;height:24px;flex:none}
+button.plain{background:#fff;color:#991b1b;border:1px solid #fecaca}
+#reason{color:#92400e}
 #msg{font-weight:600;margin-top:12px}
 </style>
 </head>
@@ -28,7 +30,12 @@ button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
 <button type="submit">Masuk</button>
 </form>
 <form id="editor" hidden>
+<button id="logout" type="button" class="plain">Keluar</button>
+<p id="summary"></p>
+<label for="find">Cari beasiswa</label><input id="find" type="search" placeholder="Ketik nama atau negara...">
+<label class="check"><input id="need" type="checkbox"><span>Tampilkan hanya yang perlu dicek (⚠️)</span></label>
 <label for="pick">Pilih beasiswa</label><select id="pick"></select>
+<p id="reason"></p>
 <label for="name">Nama</label><input id="name" required>
 <label for="provider">Penyelenggara</label><input id="provider">
 <label for="country">Negara</label><input id="country">
@@ -82,13 +89,39 @@ function show(id) {
   FIELDS.forEach(f => $(f).value = s[f] || "");
   if (!s.status) $("status").value = "unknown";
   $("is_verified").checked = !!s.is_verified;
+  note(id);
+}
+
+// Alasan sebuah data perlu dicek ulang (kosong berarti aman)
+function reasons(s) {
+  const today = new Date().toLocaleDateString("en-CA"), out = [];
+  if (!s.is_verified) out.push("belum terverifikasi");
+  else if (!s.last_checked_at || Date.now() - Date.parse(s.last_checked_at) > 30 * 86400000)
+    out.push("sudah lebih dari 30 hari tidak dicek");
+  if (s.deadline && s.deadline < today && s.status !== "closed") out.push("tenggat lewat, status belum Ditutup");
+  if (s.status === "upcoming" && s.opening_date && s.opening_date <= today) out.push("tanggal buka sudah tiba");
+  return out;
+}
+
+function list(selected) {
+  const q = $("find").value.trim().toLowerCase(), only = $("need").checked;
+  const rows = data.filter(s => String(s.id) === selected ||
+    ((s.name + " " + (s.country || "")).toLowerCase().includes(q) && (!only || reasons(s).length)));
+  $("pick").replaceChildren(new Option("➕ Tambah beasiswa baru", ""),
+    ...rows.map(s => new Option((reasons(s).length ? "⚠️ " : "✅ ") + s.name, String(s.id))));
+  $("pick").value = selected;
+  $("summary").textContent = data.length + " beasiswa, " + data.filter(s => reasons(s).length).length + " perlu dicek";
+}
+
+function note(id) {
+  const s = data.find(x => String(x.id) === id);
+  const r = s ? reasons(s) : [];
+  $("reason").textContent = r.length ? "Perlu dicek: " + r.join(", ") : "";
 }
 
 async function load(selected) {
   data = await api("/rest/v1/scholarships?select=*&order=name");
-  $("pick").replaceChildren(new Option("➕ Tambah beasiswa baru", ""),
-    ...data.map(s => new Option(s.name, String(s.id))));
-  $("pick").value = selected;
+  list(selected);
   show(selected);
 }
 
@@ -109,6 +142,16 @@ $("login").addEventListener("submit", async e => {
 });
 
 $("pick").addEventListener("change", () => { show($("pick").value); say(""); });
+
+["find", "need"].forEach(id => $(id).addEventListener("input", () => list($("pick").value)));
+// Enter di kotak cari jangan sampai menyimpan data
+$("find").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+
+$("logout").addEventListener("click", async () => {
+  try { await fetch(URL_DB + "/auth/v1/logout", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + token}}); } catch (e) {}
+  token = "";
+  location.reload();
+});
 
 $("editor").addEventListener("submit", async e => {
   e.preventDefault();
