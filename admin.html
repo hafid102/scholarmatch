@@ -43,6 +43,12 @@ button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
 <label for="requirements_en">Syarat (Inggris)</label><textarea id="requirements_en"></textarea>
 <label for="funding_coverage">Cakupan dana</label><textarea id="funding_coverage"></textarea>
 <label for="funding_coverage_en">Cakupan dana (Inggris)</label><textarea id="funding_coverage_en"></textarea>
+<label for="min_score">Nilai rapor minimal</label><input id="min_score" type="number" step="0.1">
+<label for="min_age">Umur minimal</label><input id="min_age" type="number">
+<label for="max_age">Umur maksimal</label><input id="max_age" type="number">
+<label for="min_ielts">IELTS minimal</label><input id="min_ielts" type="number" step="0.5">
+<label for="citizenship_rule">Aturan kewarganegaraan</label>
+<select id="citizenship_rule"><option value="">Belum dicatat</option><option value="indonesia_only">Khusus WNI</option><option value="not_host">Bukan warga negara tujuan</option></select>
 <label for="official_url">Link situs resmi</label><input id="official_url" type="url">
 <label class="check"><input id="is_verified" type="checkbox"><span>Terverifikasi (sudah saya cek di sumber resmi)</span></label>
 <button type="submit">Simpan perubahan</button>
@@ -53,7 +59,7 @@ button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
 <script>
 const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
 const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
-const FIELDS = ["name","provider","country","degree_level","status","opening_date","deadline","description","requirements","funding_coverage","description_en","requirements_en","funding_coverage_en","official_url"];
+const FIELDS = ["name","provider","country","degree_level","status","opening_date","deadline","description","requirements","funding_coverage","description_en","requirements_en","funding_coverage_en","min_score","min_age","max_age","min_ielts","citizenship_rule","official_url"];
 const $ = id => document.getElementById(id);
 let token = "", data = []; // token hanya disimpan selama halaman terbuka
 

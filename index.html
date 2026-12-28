@@ -23,6 +23,8 @@ a{color:#1d4ed8;font-weight:600}
 .save{display:block;width:100%;font-size:1rem;padding:10px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
 .save.on{background:#fef3c7;border-color:#f59e0b}
 .lang{float:right;font-size:.9rem;padding:8px 12px;border:1px solid #fff;border-radius:99px;background:transparent;color:#fff}
+details{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-top:6px}summary{font-weight:600}
+.why p{margin:3px 0}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
 </head>
@@ -35,6 +37,14 @@ footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 <select id="country"></select>
 <select id="level"></select>
 <button id="only" class="save" type="button"></button>
+<details id="profile">
+<summary data-t="profTitle"></summary>
+<p data-t="profNote"></p>
+<select id="citizen"></select>
+<input id="age" type="number" min="10" max="80" inputmode="numeric">
+<input id="score" type="number" min="0" max="100" step="0.1" inputmode="decimal">
+<input id="ielts" type="number" min="0" max="9" step="0.5" inputmode="decimal">
+</details>
 <p id="note" data-t="note"></p>
 <p id="info"></p>
 <div id="list"></div>
@@ -75,7 +85,17 @@ const TEXT = {
     why: "Kenapa muncul:", whyLevel: "✅ Tersedia untuk jenjang ", whyCountry: "✅ Negara tujuan ",
     whyOpen: "✅ Pendaftaran sedang dibuka", whyUpcoming: "🕒 Belum dibuka, masih sempat bersiap",
     whyUnknown: "❓ Jadwal belum diketahui", whyClosed: "❌ Periode ini sudah ditutup, pantau periode berikutnya",
-    check: "⚠️ Perlu kamu cek sendiri: usia, nilai, kewarganegaraan, dan bahasa.",
+    check: "⚠️ Hanya syarat utama yang dicocokkan. Baca syarat lengkap di situs resmi.",
+    profTitle: "Isi profilmu (opsional)", profNote: "Dipakai di HP ini saja. Tidak disimpan dan tidak dikirim.",
+    citAll: "Kewarganegaraan: belum dipilih", citId: "Warga negara Indonesia", citOther: "Warga negara lain",
+    age: "Umur sekarang", score: "Rata-rata rapor (0-100)", ielts: "Skor IELTS (kosongkan jika belum ada)",
+    cOk: "✅ Kewarganegaraan sesuai", cNo: "❌ Khusus warga negara Indonesia", cHost: "❓ Cek apakah kewarganegaraanmu diperbolehkan", cAsk: "❓ Kewarganegaraan belum diisi",
+    ageOk: a => "✅ Umur sesuai (" + a + ")", ageNo: a => "❌ Umur belum sesuai (" + a + ")", ageCheck: a => "❓ Cek tanggal hitung umur (" + a + ")", ageAsk: a => "❓ Umur belum diisi (" + a + ")",
+    minAge: n => "minimal " + n + " tahun", maxAge: n => "maksimal " + n + " tahun",
+    scoreOk: n => "✅ Nilai memenuhi batas " + n, scoreNo: n => "❌ Nilai di bawah batas " + n, scoreAsk: n => "❓ Nilai belum diisi (batas " + n + ")",
+    ieltsOk: n => "✅ IELTS memenuhi " + n, ieltsNo: n => "❓ IELTS di bawah " + n + ", cek tes pengganti atau pengecualian", ieltsAsk: n => "❓ Bahasa: IELTS " + n + " atau tes pengganti",
+    noRules: "❓ Syarat angka belum kami catat", left: n => n === 0 ? "⏰ Ditutup hari ini" : "⏰ Sisa " + n + " hari",
+    bad: "Ada syarat yang belum kamu penuhi", unsure: "Sebagian syarat masih perlu dicek", good: "Syarat utama yang tercatat terpenuhi",
     official: "Buka situs resmi →", save: "☆ Simpan", savedOn: "⭐ Tersimpan (ketuk untuk hapus)",
     fail: m => "Gagal memuat data (" + m + "). Coba muat ulang."},
   en: {tagline: "Find scholarships that fit you", title: "Match Scholarships",
@@ -90,7 +110,17 @@ const TEXT = {
     why: "Why it matches:", whyLevel: "✅ Available for ", whyCountry: "✅ Destination ",
     whyOpen: "✅ Applications are open", whyUpcoming: "🕒 Not open yet, time to prepare",
     whyUnknown: "❓ Schedule unknown", whyClosed: "❌ This round has closed, watch for the next one",
-    check: "⚠️ Check yourself: age, grades, nationality and language.",
+    check: "⚠️ Only key requirements are compared. Read the full rules on the official site.",
+    profTitle: "Fill in your profile (optional)", profNote: "Used on this device only. Not stored and not sent.",
+    citAll: "Citizenship: not selected", citId: "Indonesian citizen", citOther: "Other citizenship",
+    age: "Current age", score: "Report card average (0-100)", ielts: "IELTS score (leave empty if none)",
+    cOk: "✅ Citizenship fits", cNo: "❌ Indonesian citizens only", cHost: "❓ Check that your citizenship is allowed", cAsk: "❓ Citizenship not filled in",
+    ageOk: a => "✅ Age fits (" + a + ")", ageNo: a => "❌ Age does not fit (" + a + ")", ageCheck: a => "❓ Check the age reference date (" + a + ")", ageAsk: a => "❓ Age not filled in (" + a + ")",
+    minAge: n => "at least " + n, maxAge: n => "at most " + n,
+    scoreOk: n => "✅ Grades meet the minimum of " + n, scoreNo: n => "❌ Grades below the minimum of " + n, scoreAsk: n => "❓ Grades not filled in (minimum " + n + ")",
+    ieltsOk: n => "✅ IELTS meets " + n, ieltsNo: n => "❓ IELTS below " + n + ", check other tests or exemptions", ieltsAsk: n => "❓ Language: IELTS " + n + " or an accepted alternative",
+    noRules: "❓ Numeric requirements not recorded yet", left: n => n === 0 ? "⏰ Closes today" : "⏰ " + n + (n === 1 ? " day left" : " days left"),
+    bad: "You do not meet some requirements", unsure: "Some requirements still need checking", good: "Recorded key requirements are met",
     official: "Visit official site →", save: "☆ Save", savedOn: "⭐ Saved (tap to remove)",
     fail: m => "Could not load data (" + m + "). Please reload."}
 };
@@ -122,6 +152,10 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t()[e.dataset.t]);
   $("q").placeholder = t().search;
+  ["age", "score", "ielts"].forEach(id => $(id).placeholder = t()[id]);
+  const cit = $("citizen").value;
+  $("citizen").replaceChildren(new Option(t().citAll, ""), new Option(t().citId, "id"), new Option(t().citOther, "other"));
+  $("citizen").value = cit;
   $("lang").textContent = lang === "id" ? "🇬🇧 English" : "🇮🇩 Indonesia";
   options("country", t().allCountry, data.map(s => s.country), countryName);
   options("level", t().allLevel, data.flatMap(levels), levelName);
@@ -145,6 +179,43 @@ function statusOf(s) {
   if (s.deadline && s.deadline < today) return "closed";
   if (s.status === "upcoming" && s.opening_date && s.opening_date <= today) return "open";
   return ORDER[s.status] !== undefined ? s.status : "unknown";
+}
+
+const num = id => $(id).value === "" ? null : Number($(id).value);
+const profile = () => ({citizen: $("citizen").value, age: num("age"), score: num("score"), ielts: num("ielts")});
+const hasProfile = p => !!p.citizen || p.age !== null || p.score !== null || p.ielts !== null;
+
+// Membandingkan profil dengan syarat angka di database. Kalimat diawali ✅, ❌, atau ❓
+function compare(s, p) {
+  const x = t(), out = [];
+  if (s.citizenship_rule === "indonesia_only")
+    out.push(!p.citizen ? x.cAsk : p.citizen === "id" ? x.cOk : x.cNo);
+  if (s.citizenship_rule === "not_host")
+    out.push(!p.citizen ? x.cAsk : p.citizen === "id" ? x.cOk : x.cHost);
+  if (s.min_age != null) {
+    const a = x.minAge(s.min_age);
+    out.push(p.age === null ? x.ageAsk(a) : p.age >= s.min_age ? x.ageOk(a)
+      : p.age === s.min_age - 1 ? x.ageCheck(a) : x.ageNo(a));
+  }
+  if (s.max_age != null) {
+    const a = x.maxAge(s.max_age);
+    out.push(p.age === null ? x.ageAsk(a) : p.age < s.max_age ? x.ageOk(a)
+      : p.age === s.max_age ? x.ageCheck(a) : x.ageNo(a));
+  }
+  if (s.min_score != null) {
+    const n = Number(s.min_score);
+    out.push(p.score === null ? x.scoreAsk(n) : p.score >= n ? x.scoreOk(n) : x.scoreNo(n));
+  }
+  if (s.min_ielts != null) {
+    const n = Number(s.min_ielts);
+    out.push(p.ielts === null ? x.ieltsAsk(n) : p.ielts >= n ? x.ieltsOk(n) : x.ieltsNo(n));
+  }
+  return out;
+}
+
+function daysLeft(d) {
+  const today = new Date().toLocaleDateString("en-CA");
+  return Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
 }
 
 function render() {
@@ -177,12 +248,21 @@ function render() {
       a.append(el("p", t().opens + fmt(s.opening_date)));
     a.append(el("p", !s.deadline ? t().noDeadline
       : (st === "closed" ? t().closedOn : t().deadline) + fmt(s.deadline)));
-    if (c || l) {
+    const p = profile();
+    if (c || l || hasProfile(p)) {
       const why = el("div", "", "why");
       why.append(el("strong", t().why));
       if (l) why.append(el("p", t().whyLevel + levelName(l)));
       if (c) why.append(el("p", t().whyCountry + countryName(c)));
       why.append(el("p", t()["why" + st[0].toUpperCase() + st.slice(1)]));
+      if (st !== "closed" && s.deadline) why.append(el("p", t().left(daysLeft(s.deadline))));
+      if (hasProfile(p)) {
+        const lines = compare(s, p);
+        lines.forEach(x => why.append(el("p", x)));
+        if (!lines.length) why.append(el("p", t().noRules));
+        else why.append(el("strong", lines.some(x => x[0] === "❌") ? t().bad
+          : lines.some(x => x[0] === "❓") ? t().unsure : t().good));
+      }
       why.append(el("p", t().check));
       a.append(why);
     }
@@ -211,7 +291,7 @@ fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey:
   .then(r => { if (!r.ok) throw new Error("kode " + r.status); return r.json(); })
   .then(rows => {
     data = rows; applyLang();
-    ["q", "country", "level"].forEach(id => $(id).addEventListener("input", render));
+    ["q", "country", "level", "citizen", "age", "score", "ielts"].forEach(id => $(id).addEventListener("input", render));
     $("only").addEventListener("click", () => { onlySaved = !onlySaved; render(); });
   })
   .catch(e => $("info").textContent = t().fail(e.message));
