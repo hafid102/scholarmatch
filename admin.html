@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="google" content="notranslate">
+<title>Admin ScholarMatch AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f6fb;color:#172033;line-height:1.5}
+header{background:#1e3a8a;color:#fff;padding:20px 16px}header h1{margin:0;font-size:1.3rem}
+main{max-width:720px;margin:auto;padding:16px}
+label{display:block;font-weight:600;margin-top:10px;font-size:.9rem}
+input,select,textarea,button{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
+textarea{min-height:110px}
+button{margin-top:14px;background:#1e3a8a;color:#fff;border:0;font-weight:600}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}.check input{width:24px;height:24px;flex:none}
+#msg{font-weight:600;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>Admin ScholarMatch AI</h1></header>
+<main>
+<form id="login">
+<label for="email">Email</label><input id="email" type="email" required autocomplete="username">
+<label for="password">Kata sandi</label><input id="password" type="password" required autocomplete="current-password">
+<button type="submit">Masuk</button>
+</form>
+<form id="editor" hidden>
+<label for="pick">Pilih beasiswa</label><select id="pick"></select>
+<label for="name">Nama</label><input id="name" required>
+<label for="provider">Penyelenggara</label><input id="provider">
+<label for="country">Negara</label><input id="country">
+<label for="degree_level">Jenjang (contoh: S1 atau S1, S2)</label><input id="degree_level">
+<label for="status">Status</label>
+<select id="status"><option value="open">Dibuka</option><option value="upcoming">Akan dibuka</option><option value="unknown">Jadwal belum diketahui</option><option value="closed">Ditutup</option></select>
+<label for="opening_date">Tanggal dibuka</label><input id="opening_date" type="date">
+<label for="deadline">Tenggat</label><input id="deadline" type="date">
+<label for="description">Deskripsi</label><textarea id="description"></textarea>
+<label for="requirements">Syarat</label><textarea id="requirements"></textarea>
+<label for="funding_coverage">Cakupan dana</label><textarea id="funding_coverage"></textarea>
+<label for="official_url">Link situs resmi</label><input id="official_url" type="url">
+<label class="check"><input id="is_verified" type="checkbox"><span>Terverifikasi (sudah saya cek di sumber resmi)</span></label>
+<button type="submit">Simpan perubahan</button>
+</form>
+<p id="msg" role="status"></p>
+<p><a href="./">← Lihat situs</a></p>
+</main>
+<script>
+const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
+const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
+const FIELDS = ["name","provider","country","degree_level","status","opening_date","deadline","description","requirements","funding_coverage","official_url"];
+const $ = id => document.getElementById(id);
+let token = "", data = []; // token hanya disimpan selama halaman terbuka
+
+const say = t => $("msg").textContent = t;
+
+async function api(path, options = {}) {
+  const headers = {apikey: KEY, "Content-Type": "application/json", ...options.headers};
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch(URL_DB + path, {...options, headers});
+  const body = await r.json().catch(() => null);
+  if (!r.ok) {
+    if (r.status === 401 && token) throw new Error("Sesi habis. Muat ulang halaman lalu masuk lagi.");
+    throw new Error((body && (body.message || body.msg || body.error_description)) || "kode " + r.status);
+  }
+  return body;
+}
+
+function show(id) {
+  const s = data.find(x => String(x.id) === id) || {};
+  FIELDS.forEach(f => $(f).value = s[f] || "");
+  if (!s.status) $("status").value = "unknown";
+  $("is_verified").checked = !!s.is_verified;
+}
+
+async function load(selected) {
+  data = await api("/rest/v1/scholarships?select=*&order=name");
+  $("pick").replaceChildren(new Option("➕ Tambah beasiswa baru", ""),
+    ...data.map(s => new Option(s.name, String(s.id))));
+  $("pick").value = selected;
+  show(selected);
+}
+
+$("login").addEventListener("submit", async e => {
+  e.preventDefault();
+  say("Sedang masuk...");
+  try {
+    const r = await api("/auth/v1/token?grant_type=password", {method: "POST",
+      body: JSON.stringify({email: $("email").value.trim(), password: $("password").value})});
+    token = r.access_token;
+    const roles = await api("/rest/v1/user_roles?select=role");
+    if (!roles.some(x => x.role === "admin")) { token = ""; say("Akun ini bukan admin."); return; }
+    await load("");
+    $("password").value = "";
+    $("login").hidden = true; $("editor").hidden = false;
+    say("Berhasil masuk. Pilih beasiswa yang mau diubah.");
+  } catch (err) { token = ""; say("Gagal masuk: " + err.message); }
+});
+
+$("pick").addEventListener("change", () => { show($("pick").value); say(""); });
+
+$("editor").addEventListener("submit", async e => {
+  e.preventDefault();
+  const id = $("pick").value, row = {};
+  FIELDS.forEach(f => row[f] = $(f).value.trim() || null);
+  row.is_verified = $("is_verified").checked;
+  row.updated_at = new Date().toISOString();
+  if (row.is_verified) row.last_checked_at = row.updated_at;
+  say("Menyimpan...");
+  try {
+    const saved = await api("/rest/v1/scholarships" + (id ? "?id=eq." + encodeURIComponent(id) : ""),
+      {method: id ? "PATCH" : "POST", headers: {Prefer: "return=representation"}, body: JSON.stringify(row)});
+    if (!saved || !saved.length) throw new Error("tidak ada data yang berubah (cek hak admin)");
+    await load(String(saved[0].id));
+    say("✅ Tersimpan: " + saved[0].name);
+  } catch (err) { say("Gagal menyimpan: " + err.message); }
+});
+</script>
+</body>
+</html>
