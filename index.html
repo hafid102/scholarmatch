@@ -28,12 +28,17 @@ details{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px
 .wa{display:block;text-align:center;margin-top:10px;padding:11px;border-radius:10px;background:#15803d;color:#fff;text-decoration:none}
 .track label{display:flex;gap:10px;align-items:center;padding:6px 0}.track label input{width:22px;height:22px;margin:0;flex:none}
 .track{margin-top:10px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;font-size:1rem;padding:12px 6px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit;font-weight:600}
+.tabs button.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
 </head>
 <body>
 <header><button id="lang" type="button" class="lang"></button><h1>ScholarMatch AI</h1><p data-t="tagline"></p></header>
 <main>
+<nav class="tabs"><button id="tabS" type="button" data-t="tabS"></button><button id="tabC" type="button" data-t="tabC"></button></nav>
+<div id="beasiswa">
 <h2 data-t="title"></h2>
 <p data-t="intro"></p>
 <input id="q" type="search">
@@ -52,6 +57,14 @@ footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 <p id="note" data-t="note"></p>
 <p id="info"></p>
 <div id="list"></div>
+</div>
+<div id="kampus" hidden>
+<h2 data-t="cTitle"></h2>
+<p data-t="cIntro"></p>
+<input id="cq" type="search">
+<p id="cinfo"></p>
+<div id="clist"></div>
+</div>
 </main>
 <p style="text-align:center"><button id="wipe" class="save" type="button" data-t="wipe"></button></p>
 <footer data-t="footer"></footer>
@@ -128,14 +141,17 @@ function trackBox(s) {
 }
 
 const TEXT = {
-  id: {tagline: "Temukan beasiswa yang cocok untukmu", title: "Cocokkan Beasiswa",
+  id: {tagline: "Temukan beasiswa dan jalur masuk kampus",
+    tabS: "🎓 Beasiswa", tabC: "🏫 Kampus", cTitle: "Pendaftaran Kampus", cIntro: "Jalur mandiri PTN. Jalur lain dan kampus swasta menyusul.",
+    cSearch: "Cari kampus atau kota...", cFound: n => n + " jalur ditemukan", cUnknown: "Jadwal belum diumumkan", cYear: "Penerimaan ", cFee: "Biaya daftar: ",
+    cWarn: "⚠️ Catatan tahun lalu hanya patokan, bukan jadwal tahun ini.", cShare: "Info pendaftaran kampus", title: "Cocokkan Beasiswa",
     intro: "Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.", search: "Cari nama beasiswa...",
     allCountry: "Negara tujuan: semua", allLevel: "Jenjang yang dituju: semua",
     note: "Simpanan dan lamaranmu hanya ada di HP ini, tanpa akun. Hilang jika data browser dihapus.",
     track: "📋 Lacak lamaran", st_: "Belum dilacak", st_want: "Mau daftar", st_prep: "Siapkan berkas", st_sent: "Sudah daftar", st_yes: "Diterima", st_no: "Belum lolos",
     docs: "Daftar berkas umum (cek lagi syarat resminya):", d_id: "Paspor atau KTP", d_grade: "Rapor atau transkrip", d_cert: "Ijazah atau surat keterangan", d_lang: "Sertifikat bahasa", d_rec: "Surat rekomendasi", d_essay: "Esai atau surat motivasi", d_health: "Surat sehat",
     mine: n => "📋 Lamaranku (" + n + ")", wipe: "Hapus semua data saya di HP ini", wipeAsk: "Hapus semua simpanan dan catatan lamaran di HP ini?", noStore: "Browser ini tidak bisa menyimpan. Simpanan hilang saat halaman ditutup.",
-    footer: "Selalu cek syarat dan tenggat di situs resmi penyedia beasiswa.", loading: "Memuat data...",
+    footer: "Selalu cek syarat dan tenggat di situs resmi penyelenggara.", loading: "Memuat data...",
     found: n => n + " beasiswa ditemukan", showAll: "← Tampilkan semua beasiswa", showSaved: n => "⭐ Lihat simpanan (" + n + ")",
     open: "Dibuka", upcoming: "Akan dibuka", unknown: "Jadwal belum diketahui", closed: "Ditutup",
     verified: "Terverifikasi", unverified: "Belum diverifikasi", funding: "Cakupan dana", req: "Syarat",
@@ -156,14 +172,17 @@ const TEXT = {
     bad: "Ada syarat yang belum kamu penuhi", unsure: "Sebagian syarat masih perlu dicek", good: "Syarat utama yang tercatat terpenuhi",
     official: "Buka situs resmi →", share: "Bagikan ke WhatsApp", shareHead: "Info beasiswa", shareMore: "Lihat di ScholarMatch AI:", save: "☆ Simpan", savedOn: "⭐ Tersimpan (ketuk untuk hapus)",
     fail: m => "Gagal memuat data (" + m + "). Coba muat ulang."},
-  en: {tagline: "Find scholarships that fit you", title: "Match Scholarships",
+  en: {tagline: "Find scholarships and university admissions",
+    tabS: "🎓 Scholarships", tabC: "🏫 Universities", cTitle: "University Admissions", cIntro: "Independent admission routes of Indonesian public universities. More routes and private universities coming.",
+    cSearch: "Search university or city...", cFound: n => n + " admission routes found", cUnknown: "Schedule not announced", cYear: "Intake ", cFee: "Application fee: ",
+    cWarn: "⚠️ Last year's notes are only a reference, not this year's schedule.", cShare: "University admission info", title: "Match Scholarships",
     intro: "Choose your study level and destination. Your choices are not stored.", search: "Search scholarship name...",
     allCountry: "Destination: all", allLevel: "Study level: all",
     note: "Saved items and applications stay on this device only, no account. Lost if browser data is cleared.",
     track: "📋 Track application", st_: "Not tracked", st_want: "Want to apply", st_prep: "Preparing documents", st_sent: "Applied", st_yes: "Accepted", st_no: "Not selected",
     docs: "Common documents (check the official requirements):", d_id: "Passport or ID card", d_grade: "Report card or transcript", d_cert: "Diploma or school letter", d_lang: "Language certificate", d_rec: "Recommendation letter", d_essay: "Essay or motivation letter", d_health: "Health certificate",
     mine: n => "📋 My applications (" + n + ")", wipe: "Delete all my data on this device", wipeAsk: "Delete all saved items and application notes on this device?", noStore: "This browser cannot save. Saved items will be lost when you close the page.",
-    footer: "Always check requirements and deadlines on the provider's official website.", loading: "Loading...",
+    footer: "Always check requirements and deadlines on the official website.", loading: "Loading...",
     found: n => n + " scholarships found", showAll: "← Show all scholarships", showSaved: n => "⭐ View saved (" + n + ")",
     open: "Open", upcoming: "Opening soon", unknown: "Schedule unknown", closed: "Closed",
     verified: "Verified", unverified: "Not yet verified", funding: "Funding", req: "Requirements",
@@ -213,6 +232,8 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t()[e.dataset.t]);
   $("q").placeholder = t().search;
+  $("cq").placeholder = t().cSearch;
+  renderCampus();
   ["age", "score", "ielts"].forEach(id => $(id).placeholder = t()[id]);
   const cit = $("citizen").value;
   $("citizen").replaceChildren(new Option(t().citAll, ""), new Option(t().citId, "id"), new Option(t().citOther, "other"));
@@ -362,12 +383,70 @@ function render() {
   }));
 }
 
+// Tab Pendaftaran Kampus
+let campus = null, campusError = "";
+
+function showTab(name) {
+  const c = name === "kampus";
+  $("kampus").hidden = !c; $("beasiswa").hidden = c;
+  $("tabC").className = c ? "on" : ""; $("tabS").className = c ? "" : "on";
+}
+
+function renderCampus() {
+  if (!campus) { $("cinfo").textContent = campusError ? t().fail(campusError) : t().loading; return; }
+  const q = $("cq").value.trim().toLowerCase();
+  const uni = a => a.universities || {name: "", city: ""};
+  const rows = campus.filter(a => [uni(a).name, uni(a).city, a.path_name].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)] || uni(a).name.localeCompare(uni(b).name));
+  $("cinfo").textContent = t().cFound(rows.length);
+  $("clist").replaceChildren(...rows.map(a => {
+    const card = el("article"), st = statusOf(a), badges = el("div", "", "badges");
+    const stText = st === "unknown" ? t().cUnknown : t()[st];
+    badges.append(el("span", stText, "badge " + st),
+      el("span", a.is_verified ? t().verified : t().unverified, a.is_verified ? "badge ok" : "badge"));
+    card.append(badges, el("h2", uni(a).name),
+      el("p", [a.path_name, uni(a).city, t().cYear + a.admission_year].filter(Boolean).join(" · ")));
+    if (a.opening_date) card.append(el("p", t().opens + fmt(a.opening_date)));
+    if (a.deadline) card.append(el("p", (st === "closed" ? t().closedOn : t().deadline) + fmt(a.deadline)));
+    if (a.registration_fee) card.append(el("p", t().cFee + a.registration_fee));
+    const note = field({note: a.note_id, note_en: a.note_en}, "note");
+    if (note) {
+      const why = el("div", "", "why");
+      why.append(el("p", note));
+      if (!a.deadline) why.append(el("p", t().cWarn));
+      card.append(why);
+    }
+    if (/^https?:\/\//i.test(a.official_url || "")) {
+      const link = el("a", t().official);
+      link.href = a.official_url; link.target = "_blank"; link.rel = "noopener";
+      card.append(link);
+    }
+    const wa = el("a", t().share, "wa");
+    wa.href = "https://wa.me/?text=" + encodeURIComponent([t().cShare + ": *" + uni(a).name + "* (" + a.path_name + ")",
+      stText + (a.deadline ? " · " + t().deadline + fmt(a.deadline) : ""), "",
+      t().shareMore + " " + SITE + "?tab=kampus"].join("\n"));
+    wa.target = "_blank"; wa.rel = "noopener";
+    card.append(wa);
+    return card;
+  }));
+}
+
+$("tabS").addEventListener("click", () => showTab("beasiswa"));
+$("tabC").addEventListener("click", () => showTab("kampus"));
+$("cq").addEventListener("input", renderCampus);
+showTab(new URLSearchParams(location.search).get("tab"));
+
 $("lang").addEventListener("click", () => {
   lang = lang === "id" ? "en" : "id";
   try { localStorage.setItem(KEY_LANG, lang); } catch (e) {}
   applyLang();
 });
 applyLang();
+
+fetch(URL_DB + "/rest/v1/admissions?select=*,universities(name,city)", { headers: { apikey: KEY } })
+  .then(r => { if (!r.ok) throw new Error("kode " + r.status); return r.json(); })
+  .then(rows => { campus = rows; renderCampus(); })
+  .catch(e => { campusError = e.message; renderCampus(); });
 
 fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey: KEY } })
   .then(r => { if (!r.ok) throw new Error("kode " + r.status); return r.json(); })
