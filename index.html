@@ -25,6 +25,7 @@ a{color:#1d4ed8;font-weight:600}
 .lang{float:right;font-size:.9rem;padding:8px 12px;border:1px solid #fff;border-radius:99px;background:transparent;color:#fff}
 details{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-top:6px}summary{font-weight:600}
 .why p{margin:3px 0}
+.wa{display:block;text-align:center;margin-top:10px;padding:11px;border-radius:10px;background:#15803d;color:#fff;text-decoration:none}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
 </head>
@@ -55,6 +56,9 @@ const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
 const KEY = "sb_publishable_4K7mvUx7xNMwnxKMGYJ9QA_6XAZprZe";
 const $ = id => document.getElementById(id);
 let data = [], onlySaved = false;
+// Tautan yang dibagikan (?b=nomor) menampilkan satu beasiswa saja
+let shared = new URLSearchParams(location.search).get("b");
+const SITE = "https://hafid102.github.io/scholarmatch/";
 const KEY_SAVE = "scholarmatch_simpan";
 let saved = new Set();
 try {
@@ -96,7 +100,7 @@ const TEXT = {
     ieltsOk: n => "✅ IELTS memenuhi " + n, ieltsNo: n => "❓ IELTS di bawah " + n + ", cek tes pengganti atau pengecualian", ieltsAsk: n => "❓ Bahasa: IELTS " + n + " atau tes pengganti",
     noRules: "❓ Syarat angka belum kami catat", left: n => n === 0 ? "⏰ Ditutup hari ini" : "⏰ Sisa " + n + " hari",
     bad: "Ada syarat yang belum kamu penuhi", unsure: "Sebagian syarat masih perlu dicek", good: "Syarat utama yang tercatat terpenuhi",
-    official: "Buka situs resmi →", save: "☆ Simpan", savedOn: "⭐ Tersimpan (ketuk untuk hapus)",
+    official: "Buka situs resmi →", share: "Bagikan ke WhatsApp", shareHead: "Info beasiswa", shareMore: "Lihat di ScholarMatch AI:", save: "☆ Simpan", savedOn: "⭐ Tersimpan (ketuk untuk hapus)",
     fail: m => "Gagal memuat data (" + m + "). Coba muat ulang."},
   en: {tagline: "Find scholarships that fit you", title: "Match Scholarships",
     intro: "Choose your study level and destination. Your choices are not stored.", search: "Search scholarship name...",
@@ -121,7 +125,7 @@ const TEXT = {
     ieltsOk: n => "✅ IELTS meets " + n, ieltsNo: n => "❓ IELTS below " + n + ", check other tests or exemptions", ieltsAsk: n => "❓ Language: IELTS " + n + " or an accepted alternative",
     noRules: "❓ Numeric requirements not recorded yet", left: n => n === 0 ? "⏰ Closes today" : "⏰ " + n + (n === 1 ? " day left" : " days left"),
     bad: "You do not meet some requirements", unsure: "Some requirements still need checking", good: "Recorded key requirements are met",
-    official: "Visit official site →", save: "☆ Save", savedOn: "⭐ Saved (tap to remove)",
+    official: "Visit official site →", share: "Share on WhatsApp", shareHead: "Scholarship info", shareMore: "See it on ScholarMatch AI:", save: "☆ Save", savedOn: "⭐ Saved (tap to remove)",
     fail: m => "Could not load data (" + m + "). Please reload."}
 };
 const COUNTRY_ID = {"Japan": "Jepang", "South Korea": "Korea Selatan", "United Kingdom": "Inggris", "Hungary": "Hungaria", "Türkiye": "Turki", "China": "Tiongkok", "Singapore": "Singapura", "United Arab Emirates": "Uni Emirat Arab", "Taiwan": "Taiwan"};
@@ -218,16 +222,30 @@ function daysLeft(d) {
   return Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
 }
 
+function shareText(s) {
+  const st = statusOf(s), desc = field(s, "description");
+  return [t().shareHead + ": *" + s.name + "*",
+    [countryName(s.country), levels(s).map(levelName).join(", ")].filter(Boolean).join(" · "),
+    desc,
+    t()[st] + " · " + (!s.deadline ? t().noDeadline
+      : (st === "closed" ? t().closedOn : t().deadline) + fmt(s.deadline)),
+    "",
+    t().shareMore + " " + SITE + "?b=" + encodeURIComponent(s.id)
+  ].filter(x => x !== null && x !== undefined && x !== false).join("\n");
+}
+
 function render() {
   const q = $("q").value.trim().toLowerCase();
   const c = $("country").value, l = $("level").value;
+  if (shared && !data.some(s => String(s.id) === shared)) shared = null;
   const rows = data.filter(s =>
+    (!shared || String(s.id) === shared) &&
     s.name.toLowerCase().includes(q) &&
     (!onlySaved || saved.has(s.id)) && (!c || s.country === c) && (!l || levels(s).includes(l)))
     .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)]);
   $("info").textContent = t().found(rows.length);
   const count = data.filter(s => saved.has(s.id)).length;
-  $("only").textContent = onlySaved ? t().showAll : t().showSaved(count);
+  $("only").textContent = onlySaved || shared ? t().showAll : t().showSaved(count);
   $("list").replaceChildren(...rows.map(s => {
     const a = el("article");
     const st = statusOf(s), badges = el("div", "", "badges");
@@ -271,6 +289,10 @@ function render() {
       link.href = s.official_url; link.target = "_blank"; link.rel = "noopener";
       a.append(link);
     }
+    const wa = el("a", t().share, "wa");
+    wa.href = "https://wa.me/?text=" + encodeURIComponent(shareText(s));
+    wa.target = "_blank"; wa.rel = "noopener";
+    a.append(wa);
     const on = saved.has(s.id);
     const b = el("button", on ? t().savedOn : t().save, on ? "save on" : "save");
     b.type = "button";
@@ -292,7 +314,11 @@ fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey:
   .then(rows => {
     data = rows; applyLang();
     ["q", "country", "level", "citizen", "age", "score", "ielts"].forEach(id => $(id).addEventListener("input", render));
-    $("only").addEventListener("click", () => { onlySaved = !onlySaved; render(); });
+    $("only").addEventListener("click", () => {
+      if (shared) { shared = null; onlySaved = false; history.replaceState(null, "", location.pathname); }
+      else onlySaved = !onlySaved;
+      render();
+    });
   })
   .catch(e => $("info").textContent = t().fail(e.message));
 </script>
