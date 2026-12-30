@@ -26,6 +26,8 @@ a{color:#1d4ed8;font-weight:600}
 details{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-top:6px}summary{font-weight:600}
 .why p{margin:3px 0}
 .wa{display:block;text-align:center;margin-top:10px;padding:11px;border-radius:10px;background:#15803d;color:#fff;text-decoration:none}
+.track label{display:flex;gap:10px;align-items:center;padding:6px 0}.track label input{width:22px;height:22px;margin:0;flex:none}
+.track{margin-top:10px}
 footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 </style>
 </head>
@@ -46,10 +48,12 @@ footer{text-align:center;font-size:.8rem;color:#64748b;padding:24px 16px}
 <input id="score" type="number" min="0" max="100" step="0.1" inputmode="decimal">
 <input id="ielts" type="number" min="0" max="9" step="0.5" inputmode="decimal">
 </details>
+<button id="mine" class="save" type="button"></button>
 <p id="note" data-t="note"></p>
 <p id="info"></p>
 <div id="list"></div>
 </main>
+<p style="text-align:center"><button id="wipe" class="save" type="button" data-t="wipe"></button></p>
 <footer data-t="footer"></footer>
 <script>
 const URL_DB = "https://xjjhjpvswihsstnnharz.supabase.co";
@@ -76,11 +80,61 @@ function toggle(id) {
   render();
 }
 
+const KEY_TRACK = "scholarmatch_lacak";
+const STEPS = ["want", "prep", "sent", "yes", "no"];
+const DOCS = ["id", "grade", "cert", "lang", "rec", "essay", "health"];
+let tracked = {}, onlyMine = false;
+const opened = new Set();
+try {
+  const x = JSON.parse(localStorage.getItem(KEY_TRACK));
+  if (x && typeof x === "object") tracked = x;
+} catch (e) {}
+
+function storeTracked() {
+  try { localStorage.setItem(KEY_TRACK, JSON.stringify(tracked)); }
+  catch (e) { $("note").textContent = t().noStore; }
+}
+
+const isTracked = id => !!(tracked[id] && tracked[id].s);
+
+function trackBox(s) {
+  const item = tracked[s.id] || {s: "", d: []};
+  const box = el("details", "", "track");
+  box.open = opened.has(s.id);
+  box.addEventListener("toggle", () => box.open ? opened.add(s.id) : opened.delete(s.id));
+  box.append(el("summary", t().track + (item.s ? ": " + t()["st_" + item.s] : "")));
+  const pick = el("select");
+  ["", ...STEPS].forEach(v => pick.append(new Option(t()["st_" + v], v)));
+  pick.value = item.s;
+  pick.addEventListener("change", () => {
+    tracked[s.id] = {s: pick.value, d: (tracked[s.id] || item).d};
+    storeTracked(); render();
+  });
+  box.append(pick, el("p", t().docs));
+  DOCS.forEach(key => {
+    const row = el("label"), tick = el("input");
+    tick.type = "checkbox";
+    tick.checked = item.d.includes(key);
+    tick.addEventListener("change", () => {
+      const now = tracked[s.id] || item;
+      now.d = now.d.filter(x => x !== key);
+      if (tick.checked) now.d.push(key);
+      tracked[s.id] = now; storeTracked();
+    });
+    row.append(tick, t()["d_" + key]);
+    box.append(row);
+  });
+  return box;
+}
+
 const TEXT = {
   id: {tagline: "Temukan beasiswa yang cocok untukmu", title: "Cocokkan Beasiswa",
     intro: "Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.", search: "Cari nama beasiswa...",
     allCountry: "Negara tujuan: semua", allLevel: "Jenjang yang dituju: semua",
-    note: "Simpanan hanya ada di HP ini, tanpa akun.", noStore: "Browser ini tidak bisa menyimpan. Simpanan hilang saat halaman ditutup.",
+    note: "Simpanan dan lamaranmu hanya ada di HP ini, tanpa akun. Hilang jika data browser dihapus.",
+    track: "📋 Lacak lamaran", st_: "Belum dilacak", st_want: "Mau daftar", st_prep: "Siapkan berkas", st_sent: "Sudah daftar", st_yes: "Diterima", st_no: "Belum lolos",
+    docs: "Daftar berkas umum (cek lagi syarat resminya):", d_id: "Paspor atau KTP", d_grade: "Rapor atau transkrip", d_cert: "Ijazah atau surat keterangan", d_lang: "Sertifikat bahasa", d_rec: "Surat rekomendasi", d_essay: "Esai atau surat motivasi", d_health: "Surat sehat",
+    mine: n => "📋 Lamaranku (" + n + ")", wipe: "Hapus semua data saya di HP ini", wipeAsk: "Hapus semua simpanan dan catatan lamaran di HP ini?", noStore: "Browser ini tidak bisa menyimpan. Simpanan hilang saat halaman ditutup.",
     footer: "Selalu cek syarat dan tenggat di situs resmi penyedia beasiswa.", loading: "Memuat data...",
     found: n => n + " beasiswa ditemukan", showAll: "← Tampilkan semua beasiswa", showSaved: n => "⭐ Lihat simpanan (" + n + ")",
     open: "Dibuka", upcoming: "Akan dibuka", unknown: "Jadwal belum diketahui", closed: "Ditutup",
@@ -105,7 +159,10 @@ const TEXT = {
   en: {tagline: "Find scholarships that fit you", title: "Match Scholarships",
     intro: "Choose your study level and destination. Your choices are not stored.", search: "Search scholarship name...",
     allCountry: "Destination: all", allLevel: "Study level: all",
-    note: "Saved items stay on this device only, no account needed.", noStore: "This browser cannot save. Saved items will be lost when you close the page.",
+    note: "Saved items and applications stay on this device only, no account. Lost if browser data is cleared.",
+    track: "📋 Track application", st_: "Not tracked", st_want: "Want to apply", st_prep: "Preparing documents", st_sent: "Applied", st_yes: "Accepted", st_no: "Not selected",
+    docs: "Common documents (check the official requirements):", d_id: "Passport or ID card", d_grade: "Report card or transcript", d_cert: "Diploma or school letter", d_lang: "Language certificate", d_rec: "Recommendation letter", d_essay: "Essay or motivation letter", d_health: "Health certificate",
+    mine: n => "📋 My applications (" + n + ")", wipe: "Delete all my data on this device", wipeAsk: "Delete all saved items and application notes on this device?", noStore: "This browser cannot save. Saved items will be lost when you close the page.",
     footer: "Always check requirements and deadlines on the provider's official website.", loading: "Loading...",
     found: n => n + " scholarships found", showAll: "← Show all scholarships", showSaved: n => "⭐ View saved (" + n + ")",
     open: "Open", upcoming: "Opening soon", unknown: "Schedule unknown", closed: "Closed",
@@ -240,11 +297,13 @@ function render() {
   if (shared && !data.some(s => String(s.id) === shared)) shared = null;
   const rows = data.filter(s =>
     (!shared || String(s.id) === shared) &&
+    (!onlyMine || isTracked(s.id)) &&
     s.name.toLowerCase().includes(q) &&
     (!onlySaved || saved.has(s.id)) && (!c || s.country === c) && (!l || levels(s).includes(l)))
     .sort((a, b) => ORDER[statusOf(a)] - ORDER[statusOf(b)]);
   $("info").textContent = t().found(rows.length);
   const count = data.filter(s => saved.has(s.id)).length;
+  $("mine").textContent = onlyMine ? t().showAll : t().mine(data.filter(s => isTracked(s.id)).length);
   $("only").textContent = onlySaved || shared ? t().showAll : t().showSaved(count);
   $("list").replaceChildren(...rows.map(s => {
     const a = el("article");
@@ -298,6 +357,7 @@ function render() {
     b.type = "button";
     b.addEventListener("click", () => toggle(s.id));
     a.append(b);
+    a.append(trackBox(s));
     return a;
   }));
 }
@@ -314,6 +374,15 @@ fetch(URL_DB + "/rest/v1/scholarships?select=*&order=name", { headers: { apikey:
   .then(rows => {
     data = rows; applyLang();
     ["q", "country", "level", "citizen", "age", "score", "ielts"].forEach(id => $(id).addEventListener("input", render));
+    $("mine").addEventListener("click", () => {
+      onlyMine = !onlyMine; shared = null; onlySaved = false; render();
+    });
+    $("wipe").addEventListener("click", () => {
+      if (!confirm(t().wipeAsk)) return;
+      saved = new Set(); tracked = {}; onlyMine = onlySaved = false;
+      try { localStorage.removeItem(KEY_SAVE); localStorage.removeItem(KEY_TRACK); } catch (e) {}
+      render();
+    });
     $("only").addEventListener("click", () => {
       if (shared) { shared = null; onlySaved = false; history.replaceState(null, "", location.pathname); }
       else onlySaved = !onlySaved;
