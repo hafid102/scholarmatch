@@ -143,7 +143,7 @@ function trackBox(s) {
 const TEXT = {
   id: {tagline: "Temukan beasiswa dan jalur masuk kampus",
     tabS: "🎓 Beasiswa", tabC: "🏫 Kampus", cTitle: "Pendaftaran Kampus", cIntro: "Jalur mandiri PTN dan pendaftaran kampus swasta. Daftar ini akan terus ditambah.",
-    cSearch: "Cari kampus atau kota...", cFound: n => n + " jalur ditemukan", cUnknown: "Jadwal: cek situs resmi", cYear: "Penerimaan ", cFee: "Biaya daftar: ",
+    cSearch: "Cari kampus atau kota...", cFound: n => n + " jalur ditemukan", cUnknown: "Jadwal: cek situs resmi", cYear: "Penerimaan ", cFee: "Biaya daftar: ", cOpens: "Dibuka mulai: ",
     cWarn: "⚠️ Catatan tahun lalu hanya patokan, bukan jadwal tahun ini.", cShare: "Info pendaftaran kampus", title: "Cocokkan Beasiswa",
     intro: "Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.", search: "Cari nama beasiswa...",
     allCountry: "Negara tujuan: semua", allLevel: "Jenjang yang dituju: semua",
@@ -174,7 +174,7 @@ const TEXT = {
     fail: m => "Gagal memuat data (" + m + "). Coba muat ulang."},
   en: {tagline: "Find scholarships and university admissions",
     tabS: "🎓 Scholarships", tabC: "🏫 Universities", cTitle: "University Admissions", cIntro: "Public university independent routes and private university admissions in Indonesia. More coming.",
-    cSearch: "Search university or city...", cFound: n => n + " admission routes found", cUnknown: "Schedule: check official site", cYear: "Intake ", cFee: "Application fee: ",
+    cSearch: "Search university or city...", cFound: n => n + " admission routes found", cUnknown: "Schedule: check official site", cYear: "Intake ", cFee: "Application fee: ", cOpens: "Opens from: ",
     cWarn: "⚠️ Last year's notes are only a reference, not this year's schedule.", cShare: "University admission info", title: "Match Scholarships",
     intro: "Choose your study level and destination. Your choices are not stored.", search: "Search scholarship name...",
     allCountry: "Destination: all", allLevel: "Study level: all",
@@ -406,7 +406,7 @@ function renderCampus() {
       el("span", a.is_verified ? t().verified : t().unverified, a.is_verified ? "badge ok" : "badge"));
     card.append(badges, el("h2", uni(a).name),
       el("p", [a.path_name, uni(a).city, t().cYear + a.admission_year].filter(Boolean).join(" · ")));
-    if (a.opening_date) card.append(el("p", t().opens + fmt(a.opening_date)));
+    if (a.opening_date) card.append(el("p", t().cOpens + fmt(a.opening_date)));
     if (a.deadline) card.append(el("p", (st === "closed" ? t().closedOn : t().deadline) + fmt(a.deadline)));
     if (a.registration_fee) card.append(el("p", t().cFee + a.registration_fee));
     const note = field({note: a.note_id, note_en: a.note_en}, "note");
