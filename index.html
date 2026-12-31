@@ -142,8 +142,8 @@ function trackBox(s) {
 
 const TEXT = {
   id: {tagline: "Temukan beasiswa dan jalur masuk kampus",
-    tabS: "🎓 Beasiswa", tabC: "🏫 Kampus", cTitle: "Pendaftaran Kampus", cIntro: "Jalur mandiri PTN. Jalur lain dan kampus swasta menyusul.",
-    cSearch: "Cari kampus atau kota...", cFound: n => n + " jalur ditemukan", cUnknown: "Jadwal belum diumumkan", cYear: "Penerimaan ", cFee: "Biaya daftar: ",
+    tabS: "🎓 Beasiswa", tabC: "🏫 Kampus", cTitle: "Pendaftaran Kampus", cIntro: "Jalur mandiri PTN dan pendaftaran kampus swasta. Daftar ini akan terus ditambah.",
+    cSearch: "Cari kampus atau kota...", cFound: n => n + " jalur ditemukan", cUnknown: "Jadwal: cek situs resmi", cYear: "Penerimaan ", cFee: "Biaya daftar: ",
     cWarn: "⚠️ Catatan tahun lalu hanya patokan, bukan jadwal tahun ini.", cShare: "Info pendaftaran kampus", title: "Cocokkan Beasiswa",
     intro: "Pilih jenjang dan negara tujuanmu. Pilihanmu tidak disimpan.", search: "Cari nama beasiswa...",
     allCountry: "Negara tujuan: semua", allLevel: "Jenjang yang dituju: semua",
@@ -173,8 +173,8 @@ const TEXT = {
     official: "Buka situs resmi →", share: "Bagikan ke WhatsApp", shareHead: "Info beasiswa", shareMore: "Lihat di ScholarMatch AI:", save: "☆ Simpan", savedOn: "⭐ Tersimpan (ketuk untuk hapus)",
     fail: m => "Gagal memuat data (" + m + "). Coba muat ulang."},
   en: {tagline: "Find scholarships and university admissions",
-    tabS: "🎓 Scholarships", tabC: "🏫 Universities", cTitle: "University Admissions", cIntro: "Independent admission routes of Indonesian public universities. More routes and private universities coming.",
-    cSearch: "Search university or city...", cFound: n => n + " admission routes found", cUnknown: "Schedule not announced", cYear: "Intake ", cFee: "Application fee: ",
+    tabS: "🎓 Scholarships", tabC: "🏫 Universities", cTitle: "University Admissions", cIntro: "Public university independent routes and private university admissions in Indonesia. More coming.",
+    cSearch: "Search university or city...", cFound: n => n + " admission routes found", cUnknown: "Schedule: check official site", cYear: "Intake ", cFee: "Application fee: ",
     cWarn: "⚠️ Last year's notes are only a reference, not this year's schedule.", cShare: "University admission info", title: "Match Scholarships",
     intro: "Choose your study level and destination. Your choices are not stored.", search: "Search scholarship name...",
     allCountry: "Destination: all", allLevel: "Study level: all",
@@ -413,7 +413,7 @@ function renderCampus() {
     if (note) {
       const why = el("div", "", "why");
       why.append(el("p", note));
-      if (!a.deadline) why.append(el("p", t().cWarn));
+      if (/^(Patokan|Sejak 2026)/.test(a.note_id || "")) why.append(el("p", t().cWarn));
       card.append(why);
     }
     if (/^https?:\/\//i.test(a.official_url || "")) {
